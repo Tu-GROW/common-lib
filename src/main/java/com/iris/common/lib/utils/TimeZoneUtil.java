@@ -13,10 +13,16 @@ public final class TimeZoneUtil {
 
     private TimeZoneUtil() {}
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TimeZoneUtil.class);
+
     public static ZoneId resolveZone() {
-        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes sra) {
-            return parseZone(sra.getRequest().getHeader(HEADER));
+        var attrs = RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof ServletRequestAttributes sra) {
+            String tz = sra.getRequest().getHeader(HEADER);
+            log.info("tz header='{}' thread={}", tz, Thread.currentThread().getName());
+            return parseZone(tz);
         }
+        log.info("no servlet request attrs, thread={}", Thread.currentThread().getName());
         return ZoneOffset.UTC;
     }
 

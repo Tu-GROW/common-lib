@@ -1,15 +1,17 @@
 package com.iris.common.lib.utils;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.SerializerProvider;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
 
-import java.io.IOException;
+
 import java.time.Instant;
 
-public class ClientTimeZoneSerializer extends JsonSerializer<Instant> {
+public class ClientTimeZoneSerializer extends ValueSerializer<Instant> {
+
     @Override
-    public void serialize(Instant value, JsonGenerator gen, SerializerProvider sp) throws IOException {
+    public void serialize(Instant value, JsonGenerator gen, SerializationContext ctxt) throws JacksonException {
         gen.writeString(TimeZoneUtil.format(value));
     }
 }

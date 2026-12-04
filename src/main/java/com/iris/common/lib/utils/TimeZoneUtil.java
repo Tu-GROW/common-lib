@@ -6,23 +6,19 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 
-public final class TimeZoneUtil {
+import static com.iris.common.lib.utils.GlobalConstants.TZ_HEADER;
 
-    public static final String HEADER = "X-Timezone";
+public final class TimeZoneUtil {
     private static final DateTimeFormatter FMT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
 
     private TimeZoneUtil() {}
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(TimeZoneUtil.class);
-
     public static ZoneId resolveZone() {
         var attrs = RequestContextHolder.getRequestAttributes();
         if (attrs instanceof ServletRequestAttributes sra) {
-            String tz = sra.getRequest().getHeader(HEADER);
-            log.info("tz header='{}' thread={}", tz, Thread.currentThread().getName());
+            String tz = sra.getRequest().getHeader(TZ_HEADER);
             return parseZone(tz);
         }
-        log.info("no servlet request attrs, thread={}", Thread.currentThread().getName());
         return ZoneOffset.UTC;
     }
 

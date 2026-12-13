@@ -1,3 +1,4 @@
 com.iris.common.lib.autoconfigure.ClockAutoConfiguration
 com.iris.common.lib.autoconfigure.NotificationClientAutoConfiguration
 com.iris.common.lib.autoconfigure.RefAutoConfiguration
+com.iris.common.lib.autoconfigure.PiiCryptoAutoConfiguration

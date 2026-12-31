@@ -15,9 +15,15 @@ public ResponseEntity<?> createRules(...) { }
 ```
 
 - Works on a method or a class. Method annotations replace class ones.
+- A class annotation also covers methods inherited from a base class.
+- The nearest annotation wins: a subclass or an overriding method replaces its parent's roles.
+- A method annotation beats any class annotation, including one on a subclass that inherits the
+  method. To tighten an inherited method, override and annotate it.
+- `@RequiresRole({})` allows nobody.
 - Stacked shortcuts (`@AllowCustomer @AllowMerchant`) allow either.
 - There is no implicit admin override.
-- Failures: 401 without identity, 403 with the wrong role.
+- Failures: 401 without identity, 403 with the wrong role. These statuses are mapped
+  automatically, without scanning the library package.
 
 Role checks only **log** by default. Turn enforcement on with:
 
@@ -51,4 +57,5 @@ class SubscriptionOwnership implements OwnershipResolver {
 ## Limits
 
 Like other Spring AOP, calls from within the same bean are not checked, so annotate controllers.
+`private` and `final` methods are not checked either, so keep annotated handlers non-final.
 Request binding and `@Valid` run before the check.

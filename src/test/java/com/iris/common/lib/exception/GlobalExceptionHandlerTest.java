@@ -34,6 +34,16 @@ class GlobalExceptionHandlerTest {
         MDC.clear();
     }
 
+    @Test
+    void reportsZeroExecutionTimeWithoutStartTime() {
+        MDC.remove(MdcKeys.START_TIME.getKey());
+
+        var response = handler.apiException(new ApiException("message", 4003, "customer", "desc", 401));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(401);
+        assertThat(response.getBody().header().executionTime()).isZero();
+    }
+
     @Nested
     @DisplayName("apiException")
     class ApiExceptionHandling {

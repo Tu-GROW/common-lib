@@ -1,6 +1,7 @@
 package com.iris.common.lib.autoconfigure;
 
-import com.iris.common.lib.security.AccessControlAspect;
+import com.iris.common.lib.security.AccessControlAdvisor;
+import com.iris.common.lib.security.AccessDeniedExceptionHandler;
 import com.iris.common.lib.security.AccessProperties;
 import com.iris.common.lib.security.OwnershipResolver;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,8 +18,14 @@ public class AccessControlAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public AccessControlAspect accessControlAspect(ObjectProvider<OwnershipResolver> resolvers,
-                                                   AccessProperties properties) {
-        return new AccessControlAspect(resolvers, properties);
+    public AccessControlAdvisor accessControlAdvisor(ObjectProvider<OwnershipResolver> resolvers,
+                                                     AccessProperties properties) {
+        return new AccessControlAdvisor(resolvers, properties);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AccessDeniedExceptionHandler accessDeniedExceptionHandler() {
+        return new AccessDeniedExceptionHandler();
     }
 }

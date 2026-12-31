@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class AccessControlAspectTest {
+class AccessControlAdvisorTest {
 
     private static final UUID USER = UUID.randomUUID();
     private static final UUID OWNED = UUID.randomUUID();
@@ -84,6 +84,54 @@ class AccessControlAspectTest {
     }
 
     @Test
+    void classRoleCoversInheritedHandlers() {
+        runner.withPropertyValues("iris.access.role-mode=enforce")
+                .withBean(InheritingEndpoints.class)
+                .run(context -> {
+                    InheritingEndpoints endpoints = context.getBean(InheritingEndpoints.class);
+
+                    callAs("CUSTOMER");
+                    assertDenied(endpoints::fromBase, 403);
+
+                    callAs("MERCHANT");
+                    assertThat(endpoints.fromBase()).isEqualTo("ok");
+                });
+    }
+
+    @Test
+    void nearestRoleAnnotationReplacesInheritedOnes() {
+        runner.withPropertyValues("iris.access.role-mode=enforce")
+                .withBean(AdminOnlyChild.class)
+                .withBean(OverridingEndpoints.class)
+                .run(context -> {
+                    AdminOnlyChild child = context.getBean(AdminOnlyChild.class);
+                    OverridingEndpoints overriding = context.getBean(OverridingEndpoints.class);
+
+                    callAs("MERCHANT");
+                    assertDenied(child::fromBase, 403);
+                    assertDenied(overriding::merchantOnly, 403);
+
+                    callAs("ADMIN");
+                    assertThat(child.fromBase()).isEqualTo("ok");
+                    assertThat(overriding.merchantOnly()).isEqualTo("ok");
+                });
+    }
+
+    @Test
+    void emptyRoleListDeniesEveryone() {
+        runner.withPropertyValues("iris.access.role-mode=enforce").run(context -> {
+            Endpoints endpoints = context.getBean(Endpoints.class);
+            MerchantEndpoints merchantEndpoints = context.getBean(MerchantEndpoints.class);
+
+            assertDenied(endpoints::nobody, 401);
+
+            callAs("MERCHANT");
+            assertDenied(endpoints::nobody, 403);
+            assertDenied(merchantEndpoints::closed, 403);
+        });
+    }
+
+    @Test
     void missingOrMalformedIdentityIsUnauthorized() {
         enforced(endpoints -> {
             assertDenied(endpoints::merchantOnly, 401);
@@ -117,6 +165,18 @@ class AccessControlAspectTest {
             assertThat(endpoints.getByText(OWNED.toString())).isEqualTo("ok");
             assertDenied(() -> endpoints.get(UUID.randomUUID()), 404);
             assertDenied(() -> endpoints.create(new CreateRequest(null)), 404);
+            assertDenied(() -> endpoints.getByText("not-a-uuid"), 404);
+        });
+    }
+
+    @Test
+    void ownershipDeclaredHigherInTheHierarchyIsEnforced() {
+        runner.withBean(OwnedImpl.class).run(context -> {
+            OwnedImpl endpoints = context.getBean(OwnedImpl.class);
+            callAs("CUSTOMER");
+
+            assertDenied(() -> endpoints.viaInterface(UUID.randomUUID()), 404);
+            assertDenied(() -> endpoints.viaSuperclass(UUID.randomUUID()), 404);
         });
     }
 
@@ -172,6 +232,30 @@ class AccessControlAspectTest {
         }
     }
 
+    interface OwnedApi {
+        @RequiresOwnership(resource = "thing", id = "#id")
+        String viaInterface(UUID id);
+    }
+
+    static class OwnedBase {
+        @RequiresOwnership(resource = "thing", id = "#id")
+        public String viaSuperclass(UUID id) {
+            return "ok";
+        }
+    }
+
+    static class OwnedImpl extends OwnedBase implements OwnedApi {
+        @Override
+        public String viaInterface(UUID id) {
+            return "ok";
+        }
+
+        @Override
+        public String viaSuperclass(UUID id) {
+            return "ok";
+        }
+    }
+
     static class Endpoints {
         @AllowMerchant
         public String merchantOnly() {
@@ -191,6 +275,11 @@ class AccessControlAspectTest {
 
         @RequiresRole({Roles.CUSTOMER, Roles.MERCHANT})
         public String listed() {
+            return "ok";
+        }
+
+        @RequiresRole({})
+        public String nobody() {
             return "ok";
         }
 
@@ -228,6 +317,33 @@ class AccessControlAspectTest {
 
         @AllowCustomer
         public String overridden() {
+            return "ok";
+        }
+
+        @RequiresRole({})
+        public String closed() {
+            return "ok";
+        }
+    }
+
+    static class BaseEndpoints {
+        public String fromBase() {
+            return "ok";
+        }
+    }
+
+    @AllowMerchant
+    static class InheritingEndpoints extends BaseEndpoints {
+    }
+
+    @AllowAdmin
+    static class AdminOnlyChild extends InheritingEndpoints {
+    }
+
+    static class OverridingEndpoints extends Endpoints {
+        @Override
+        @AllowAdmin
+        public String merchantOnly() {
             return "ok";
         }
     }

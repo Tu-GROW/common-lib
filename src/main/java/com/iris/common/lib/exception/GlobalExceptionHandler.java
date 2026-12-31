@@ -132,7 +132,8 @@ public class GlobalExceptionHandler {
     }
 
     private static long getExecutionTime() {
-        return (System.currentTimeMillis() - Long.parseLong(MDC.get(MdcKeys.START_TIME.getKey())));
+        String startTime = MDC.get(MdcKeys.START_TIME.getKey());
+        return startTime == null ? 0 : System.currentTimeMillis() - Long.parseLong(startTime);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

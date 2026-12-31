@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.Tu-GROW.common</groupId>
 	<artifactId>lib</artifactId>
-	<version>1.0.27</version>
+	<version>1.1.0</version>
 	<name>library</name>
 	<description>Tu-GROW Common Library</description>
 	<properties>
@@ -123,6 +123,10 @@
 						<goals>
 							<goal>prepare-agent</goal>
 						</goals>
+						<!-- The agent reads these patterns differently and would record nothing -->
+						<configuration>
+							<excludes combine.self="override"/>
+						</configuration>
 					</execution>
 					<execution>
 						<id>report</id>
@@ -131,9 +135,38 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
+					<!-- JaCoCo only logs a ratio when a rule misses, so expect 100% and just warn -->
+					<execution>
+						<id>coverage-summary</id>
+						<phase>test</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<haltOnFailure>false</haltOnFailure>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>90.0%</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>90.0%</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
 					<execution>
 						<id>jacoco-check</id>
-						<phase>verify</phase>
+						<!-- Not verify, so that `mvn package` fails too -->
+						<phase>prepare-package</phase>
 						<goals>
 							<goal>check</goal>
 						</goals>

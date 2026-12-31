@@ -65,6 +65,19 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void missingHeaderIsUnauthorizedForIdentityAndBadRequestOtherwise() throws Exception {
+        var parameter = new MethodParameter(String.class.getMethod("valueOf", Object.class), 0);
+
+        var identity = handler.missingRequestHeader(
+                new org.springframework.web.bind.MissingRequestHeaderException("X-User-ID", parameter));
+        var other = handler.missingRequestHeader(
+                new org.springframework.web.bind.MissingRequestHeaderException("X-Signature", parameter));
+
+        assertThat(identity.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(other.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void returnsInternalServerErrorForUnhandledExceptions() {
         RuntimeException exception = new RuntimeException("unexpected failure");
 

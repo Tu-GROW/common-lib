@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.iris.common.lib.dtos.response.Header;
 import com.iris.common.lib.dtos.response.ResponseMapper;
 import com.iris.common.lib.enums.MdcKeys;
+import com.iris.common.lib.utils.GlobalConstants;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.WebRequest;
@@ -95,6 +97,27 @@ public class GlobalExceptionHandler {
                 .body(null)
                 .build();
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ResponseMapper<?>> missingRequestHeader(MissingRequestHeaderException ex) {
+        log.warn("Missing request header {} RequestId {}", ex.getHeaderName(), MDC.get(MdcKeys.REQUEST_ID.getKey()));
+
+        boolean identity = GlobalConstants.HTTP_HEADER_USER_ID.equalsIgnoreCase(ex.getHeaderName())
+                || GlobalConstants.HTTP_HEADER_USER_TYPE.equalsIgnoreCase(ex.getHeaderName());
+        HttpStatus status = identity ? HttpStatus.UNAUTHORIZED : HttpStatus.BAD_REQUEST;
+
+        var header = Header.builder().responseCode(status.value())
+                .customerMessage(identity ? "Authentication required" : "Request failed")
+                .responseDesc(ex.getMessage())
+                .executionTime(getExecutionTime())
+                .build();
+
+        return ResponseEntity.status(status)
+                .body(ResponseMapper.builder()
+                        .header(header)
+                        .body(null)
+                        .build());
     }
 
     private String getJsonPropertyName(BeanPropertyBindingResult bindingResult, String fieldName) {

@@ -7,12 +7,14 @@ Shared utilities and integrations for IRIS/Tu-GROW services. Everything is auto-
 | [Notification Client SDK](docs/notification-client.md) | Send notifications through the **notification-engine** (sync or async). |
 | [Reference Generator](docs/reference-generator.md) | Short, human-readable, collision-free reference numbers (`ABQP30TZZC`) for receipts, invoices, orders and more. Built for 1B+ a day. |
 | [PII Encryption](docs/pii/README.md) | Field-level encryption for personal data (emails, phones, national IDs), searchable without decrypting, with versioned keys and purpose-based access control. |
+| [Access control](docs/access-control.md) | `@AllowCustomer`, `@AllowMerchant`, `@RequiresRole` and `@RequiresOwnership` annotations for role and ownership checks. |
 | [Utilities](docs/utilities.md) | `UuidGenerator` (time-ordered UUID v7) and `ReadableFormat` (make any compact string easy to read). |
 
 ## Documentation
 
 - [Notification Client SDK](docs/notification-client.md)
 - [Reference Generator](docs/reference-generator.md)
+- [Access Control](docs/access-control.md)
 - [Utilities](docs/utilities.md)
 - PII Encryption
   - [Overview and quick start](docs/pii/README.md)
@@ -40,7 +42,7 @@ Add the dependency to your `pom.xml`:
 <dependency>
    <groupId>com.Tu-GROW.common</groupId>
    <artifactId>lib</artifactId>
-   <version>1.0.7</version>
+   <version>1.1.0</version>
 </dependency>
 ```
 
